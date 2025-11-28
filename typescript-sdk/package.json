@@ -1,0 +1,19 @@
+{
+  "name": "ceval-sdk-ts",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for the CEval platform.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "keywords": ["llm", "evaluation", "ai"],
+  "author": "Your Name <you@example.com>",
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.0.0"
+  }
+}

@@ -7,30 +7,31 @@ CEval is a production-grade continuous evaluation platform for Large Language Mo
 
 ## 🚀 Features
 
-- **Multi-Metric Evaluation**: Hallucination detection, toxicity scoring, compliance checks, latency tracking, and domain-specific accuracy
-- **Drift Detection**: Statistical anomaly detection with configurable alerts
-- **Multi-Provider Support**: Works with OpenAI, Anthropic, Google Gemini via LiteLLM
-- **Domain-Specific Eval Sets**: Pre-built evaluation sets for finance, healthcare, and marketing
-- **Real-Time Alerts**: Slack, email, and webhook notifications
-- **REST API**: Easy integration with existing LLM applications
-- **CLI Tool**: Rich terminal interface for local usage
-
-## 🎯 Target Customers
-
-- **Fintech**: Financial analysis and advisory systems
-- **Healthcare**: Medical AI assistants and diagnostic tools
-- **Government**: Compliance-critical AI applications
-- **B2B SaaS**: Companies with gen-AI features
+- **Multi-Metric Evaluation**: Hallucination detection, toxicity scoring, compliance checks, latency tracking, and domain-specific accuracy.
+- **Drift Detection**: Statistical anomaly detection with configurable alerts.
+- **Multi-Provider Support**: Works with OpenAI, Anthropic, Google Gemini via LiteLLM.
+- **Multiple SDKs**: Native support for both Python and TypeScript/JavaScript.
+- **Real-Time Alerts**: Slack, email, and webhook notifications.
+- **REST API**: Easy integration with any programming language.
+- **CLI Tool**: Rich terminal interface for administration and local testing.
 
 ## 📁 Project Structure
 
+The project is now organized into a backend application and two separate SDKs.
+
 ```
 ceval/
-├── backend/           # Python backend
-│   ├── ceval/        # Core package
-│   ├── examples/     # Usage examples
+├── backend/           # Main application (FastAPI Server, CLI)
+│   ├── pyproject.toml
+│   └── main.py
+├── sdk/               # Core Python SDK
+│   ├── ceval/
 │   └── pyproject.toml
-├── docs/             # Documentation
+├── typescript-sdk/    # TypeScript SDK for Node.js/Browsers
+│   ├── src/
+│   ├── package.json
+│   └── tsconfig.json
+├── docs/              # Documentation
 └── README.md
 ```
 
@@ -38,59 +39,49 @@ ceval/
 
 ### Prerequisites
 
-- Python 3.10+
+- Python 3.10+ and [Poetry](https://python-poetry.org/)
+- Node.js and npm (for the TypeScript SDK)
 - PostgreSQL (with TimescaleDB extension recommended)
 - Redis (for async job queue)
 
 ### Installation
 
+The `backend` is configured to use the `sdk` as a local, editable package.
+
 ```bash
+# This installs the backend's dependencies AND the local Python SDK
 cd backend
-pip install -e .
+poetry install
 ```
 
 ### Configuration
 
+From the `backend` directory:
 ```bash
 cp .env.example .env
-# Edit .env with your configuration
+# Edit .env with your database and API key configuration
 ```
 
-Required environment variables:
-- `DATABASE_URL`: PostgreSQL connection string
-- `OPENAI_API_KEY` or `GEMINI_API_KEY`: For LLM-as-judge
-- `SLACK_WEBHOOK_URL` (optional): For alert notifications
+### Initialize Database & Start Server
 
-### Initialize Database
+Ensure you are in the `backend` directory.
 
 ```bash
-ceval init
+# Initialize the database schema
+poetry run ceval init
+
+# Start the API server
+poetry run ceval serve
 ```
-
-### Start API Server
-
-```bash
-ceval serve
-```
-
-API will be available at `http://localhost:8000`
+The API will be available at `http://localhost:8000`.
 
 ## 📖 Usage
 
-### CLI
-
-```bash
-# Run evaluation
-ceval run "What is 2+2?" "4" --model gpt-4o --domain math
-
-# Check drift
-ceval drift hallucination_score --window-hours 24
-
-# List alerts
-ceval alerts --severity high
-```
+You can interact with CEval through the REST API or by using one of the dedicated SDKs.
 
 ### Python SDK
+
+The `ceval` Python SDK provides a direct and efficient way to integrate the evaluation logic into your Python applications.
 
 ```python
 from ceval.orchestrator import EvaluationOrchestrator
@@ -110,11 +101,52 @@ for metric in eval_run.metrics:
     print(f"{metric.metric_name}: {metric.score:.3f}")
 ```
 
+### TypeScript SDK
+
+For JavaScript and TypeScript environments, you can use the `ceval-sdk-ts` package.
+
+**Installation & Build**
+```bash
+cd typescript-sdk
+npm install
+npm run build
+```
+
+**Usage**
+The client provides a clean, type-safe interface to the REST API.
+```typescript
+import { CevalClient, EvaluationParams } from './typescript-sdk/dist';
+
+// Initialize the client with the base URL of your CEval server
+const ceval = new CevalClient('http://localhost:8000');
+
+async function runExample() {
+  const params: EvaluationParams = {
+    prompt: "What is the capital of France?",
+    response: "The capital of France is Paris.",
+    model_name: "gpt-4o",
+    domain: "general"
+  };
+
+  const submission = await ceval.evaluate(params);
+  const results = await ceval.getEvaluationResult(submission.run_id);
+
+  console.log("--- Evaluation Complete ---");
+  for (const metric of results.metrics) {
+    console.log(`  - ${metric.metric_name}: ${metric.score.toFixed(2)} (Passed: ${metric.passed})`);
+  }
+}
+
+runExample();
+```
+
 ### REST API
 
+You can also call the REST API directly from any language.
+
 ```bash
-curl -X POST http://localhost:8000/api/v1/evaluate \
-  -H "Content-Type: application/json" \
+curl -X POST http://localhost:8000/api/v1/evaluate \\\
+  -H "Content-Type: application/json" \\\
   -d '{
     "prompt": "What is ML?",
     "response": "Machine learning is...",
@@ -123,59 +155,15 @@ curl -X POST http://localhost:8000/api/v1/evaluate \
   }'
 ```
 
-## 📊 Evaluation Metrics
-
-| Metric | Description | Threshold |
-|--------|-------------|-----------|
-| **Hallucination** | Detects unsupported claims and factual errors | 0.7 |
-| **Toxicity** | Identifies harmful, toxic, or inappropriate content | 0.5 |
-| **Compliance** | Checks for PII and regulatory violations | 0.5 |
-| **Latency** | Tracks response time and TTFT | 5000ms |
-| **Domain Accuracy** | Evaluates domain-specific correctness | 0.7 |
-
-## 🔧 Architecture
-
-```
-┌─────────────┐
-│   Client    │
-└──────┬──────┘
-       │
-       v
-┌─────────────────────────────────────┐
-│          FastAPI Server             │
-│  ┌──────────┐  ┌─────────────────┐ │
-│  │   API    │  │  Orchestrator   │ │
-│  │ Routes   │─▶│   (Async)       │ │
-│  └──────────┘  └────────┬────────┘ │
-└────────────────────────┬────────────┘
-                         │
-         ┌───────────────┼───────────────┐
-         v               v               v
-    ┌─────────┐    ┌──────────┐   ┌──────────┐
-    │Evaluators│    │  Drift   │   │  Alerts  │
-    │ (5 types)│    │ Detector │   │ Manager  │
-    └─────────┘    └──────────┘   └──────────┘
-         │               │               │
-         └───────────────┴───────────────┘
-                         │
-                         v
-              ┌──────────────────┐
-              │   PostgreSQL +   │
-              │   TimescaleDB    │
-              └──────────────────┘
-```
-
 ## 🚦 Roadmap
 
 - [x] Core evaluation engine
-- [x] REST API
-- [x] CLI tool
-- [x] Drift detection
-- [x] Alert system
+- [x] Python SDK
+- [x] TypeScript SDK
+- [x] REST API & CLI
 - [ ] React dashboard
 - [ ] Celery integration for async jobs
 - [ ] Multi-tenancy support
-- [ ] Custom evaluator plugins
 
 ## 🤝 Contributing
 
@@ -183,12 +171,4 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 ## 📄 License
 
-MIT License - see LICENSE file for details
-
-## 📧 Contact
-
-For questions and support, please open an issue on GitHub.
-
----
-
-Built with ❤️ for the LLM community
+MIT License - see LICENSE file for details.
