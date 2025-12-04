@@ -18,22 +18,21 @@ CEval is built with an SDK-first philosophy. The core logic is designed to be im
 
 To install the necessary packages, navigate to the `backend` directory and run:
 
-```bash
+```
+bash
 cd backend
 pip install -e .
 ```
-
 This installs the project in an "editable" mode, which is great for development.
 
 ### Configuration
 
 CEval uses environment variables for configuration. Create a `.env` file in the `backend` directory.
-
-```bash
+```
+bash
 # From the 'backend' directory
 cp .env.example .env
 ```
-
 Now, edit the `.env` file with your specific credentials:
 
 - `DATABASE_URL`: Your PostgreSQL connection string.
@@ -44,10 +43,10 @@ Now, edit the `.env` file with your specific credentials:
 
 Before you can record evaluations, you need to set up the database schema.
 
-```bash
+```
+bash
 ceval init
 ```
-
 ## 📖 SDK Usage
 
 The primary entry point for the SDK is the `EvaluationOrchestrator`. You instantiate it with a database session and then call the `evaluate` method.
@@ -56,7 +55,8 @@ The primary entry point for the SDK is the `EvaluationOrchestrator`. You instant
 
 Here is a simple example of how to run an evaluation within your Python code:
 
-```python
+```
+python
 import asyncio
 from ceval.orchestrator import EvaluationOrchestrator
 from ceval.db import SessionLocal, init_db
@@ -93,7 +93,6 @@ if __name__ == "__main__":
     asyncio.run(main())
 
 ```
-
 ## 🔧 Architecture
 
 The diagram below illustrates how your application interacts with the CEval SDK.
@@ -122,7 +121,7 @@ The diagram below illustrates how your application interacts with the CEval SDK.
 ││Hallucin-││Toxicity ││... more│
 ││ation    ││Evaluator││Evalua- │
 ││Evaluator│└─────────┘│tors... │
-│└─────────┘           └────────┘
+│└──────
 └─────────────────────────────┘
                │ (Stores Results)
                v
@@ -131,8 +130,38 @@ The diagram below illustrates how your application interacts with the CEval SDK.
 │ (PostgreSQL w/ TimescaleDB) │
 └─────────────────────────────┘
 ```
-
 The `EvaluationOrchestrator` is the central component. It takes your LLM's prompt and response, runs them through a series of specialized evaluators (like Hallucination, Toxicity, etc.), and records the results in the database for tracking, alerting, and drift detection.
+
+## Extending CEval with Custom Evaluators
+
+CEval is designed to be extensible. You can define new evaluators to expand its capabilities beyond the built-in ones. To do this, your custom evaluator class should inherit from `ceval.evaluators.base.BaseEvaluator` and implement the asynchronous `evaluate` method. This method will contain the logic for your specific evaluation.
+
+Here's a conceptual example of a custom evaluator:
+
+```
+python
+from ceval.evaluators.base import BaseEvaluator
+from sqlalchemy.orm import Session
+
+class MyCustomEvaluator(BaseEvaluator):
+    name = "MyCustomMetric"
+    description = "Checks for a specific custom condition."
+    threshold = 0.5 # Example threshold
+
+    async def evaluate(
+        self,
+        prompt: str,
+        response: str,
+        session: Session, # Provided for database access if needed
+        **kwargs
+    ) -> float:
+        # Implement your custom evaluation logic here.
+        # This example just returns a dummy score.
+        score = 0.75 if "keyword" in response.lower() else 0.25
+        return score
+
+```
+Once implemented, the `EvaluationOrchestrator` will automatically discover and use these new evaluators if they are placed in the `ceval/evaluators` directory and properly configured (e.g., registered with the orchestrator).
 
 ## 📧 Contact
 

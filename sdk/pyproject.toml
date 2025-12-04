@@ -1,24 +1,84 @@
-[tool.poetry]
-name = "ceval-sdk"
-version = "0.1.0"
-description = "The core SDK for the Continuous Evaluation Platform for LLMs."
-authors = ["Your Name <you@example.com>"]
-license = "MIT"
 
-[tool.poetry.dependencies]
-python = "^3.10"
-pydantic = "^2.0"
-sqlalchemy = "^2.0"
-psycopg2-binary = "^2.9"
-alembic = "^1.11"
-httpx = "^0.27.0"
-litellm = "^1.18"
-numpy = "^1.26"
-scipy = "^1.11"
-timescaledb = "^0.2"
-slack_sdk = "^3.19"
-python-dotenv = "^1.0"
+---
 
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+**1. Manually Fix `sdk/pyproject.toml`:**
+
+*   Open the file `sdk/pyproject.toml` in your editor.
+*   **Ensure its content is EXACTLY this:**
+
+    
+```
+toml
+    [tool.poetry]
+    name = "ceval-sdk"
+    version = "0.1.0"
+    description = "The core SDK for the Continuous Evaluation Platform for LLMs."
+    authors = ["Your Name <you@example.com>"]
+    license = "MIT"
+
+    [tool.poetry.dependencies]
+    python = "^3.10"
+    pydantic = "^2.0"
+    sqlalchemy = "^2.0"
+    psycopg2-binary = "^2.9"
+    alembic = "^1.11"
+    httpx = "^0.27.0"
+    litellm = "^1.18"
+    numpy = "^1.26"
+    scipy = "^1.11"
+    timescaledb = "^0.2"
+    slack_sdk = "^3.19"
+    python-dotenv = "^1.0"
+    tiktoken = "^0.6" # This line is important for the prompt_optimizer
+
+    [build-system]
+    requires = ["poetry-core"]
+    build-backend = "poetry.core.masonry.api"
+    
+```
+*   Save the file. This should fix the "Expected '=' after a key" error when `poetry` tries to read it.
+
+---
+
+**2. Manually Fix and Rebuild `dev.nix` Environment:**
+
+*   Open the file `.idx/dev.nix` in your editor.
+*   **Ensure its content is EXACTLY this:**
+
+    
+```
+nix
+    { pkgs ? import <nixpkgs> {} }:
+
+    pkgs.mkShell {
+      buildInputs = [
+        pkgs.python312
+        pkgs.python312Packages.pip
+        pkgs.poetry
+      ];
+
+      # Optional: Set PATH or other environment variables if needed
+      # shellHook = ''
+      #   export SOME_VAR="some_value"
+      # '';
+    }
+    
+```
+*   Save the file. This will ensure `pkgs.poetry` is included and resolve any potential syntax errors in that file.
+
+*   **Now, rebuild your Nix environment by running this command in your terminal:**
+
+    
+```bash
+    nix develop .idx -c bash
+    ```
+
+---
+
+After performing these manual steps, the `sdk/pyproject.toml` parsing error should be resolved, and your Nix environment should correctly include `python312`, `pip`, and `poetry`.
+
+Once these are fixed, please let me know, and we can continue with the project, starting with installing `tiktoken` into the SDK's poetry environment:
+
+```
+bash
+cd sdk && poetry install && cd ..

@@ -15,13 +15,29 @@ CEval is a production-grade continuous evaluation platform for Large Language Mo
 - **REST API**: Easy integration with any programming language.
 - **CLI Tool**: Rich terminal interface for administration and local testing.
 
+## ✨ New: The LLM Gateway
+
+To guarantee 100% evaluation coverage and simplify development, CEval now includes a powerful **LLM Gateway**.
+
+The gateway acts as a central proxy for all LLM calls. Instead of your apps calling OpenAI or other providers directly, they call the gateway. The gateway forwards the request, gets the response, and automatically triggers a CEval evaluation in the background before returning the result to your app.
+
+This provides:
+- **Automatic, guaranteed evaluation** for all traffic.
+- **Centralized API key management**.
+- **Unified API** for multiple LLM backends.
+
+For a detailed explanation of the architecture and benefits, see the **[LLM Gateway Documentation](./docs/llm_gateway.md)**.
+
 ## 📁 Project Structure
 
-The project is now organized into a backend application and two separate SDKs.
+The project is now organized into a backend application, a gateway, and two separate SDKs.
 
 ```
 ceval/
-├── backend/           # Main application (FastAPI Server, CLI)
+├── backend/           # Main evaluation application (FastAPI Server, CLI)
+│   ├── pyproject.toml
+│   └── main.py
+├── gateway/           # Centralized LLM Gateway (FastAPI Proxy)
 │   ├── pyproject.toml
 │   └── main.py
 ├── sdk/               # Core Python SDK
