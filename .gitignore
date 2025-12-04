@@ -10,3 +10,7 @@ __pycache__/
 # IDE
 .vscode/
 .idea/
+
+# TypeScript
+typescript-sdk/dist/
+typescript-sdk/node_modules/
