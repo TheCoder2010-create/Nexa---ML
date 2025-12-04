@@ -11,6 +11,9 @@ fastapi = "^0.111.0"
 uvicorn = "^0.23.2"
 ceval-sdk = { path = "../sdk", develop = true }
 
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.2"
+
 [tool.poetry.scripts]
 ceval = "ceval.cli.main:app"
 
